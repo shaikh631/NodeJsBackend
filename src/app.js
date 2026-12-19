@@ -5,7 +5,9 @@ import cors from 'cors';
 const app = express();
 
 app.use(cors({
-    origin : process.env.CORS_ORIGIN,
+    origin: process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+        : "http://localhost:5173",
     credentials : true
 }))
 
@@ -18,16 +20,20 @@ app.use(cookieParser())
 // routes
 import userRoutes from './routes/user.routes.js'
 import videoRoutes from './routes/video.routes.js'
+import postRoutes from './routes/post.routes.js'
 
 app.use('/api/v1/users' , userRoutes);
 app.use('/api/v1/videos' , videoRoutes);
+app.use('/api/v1/posts', postRoutes);
 
 app.use((error, req, res, next) => {
-    const statusCode = error.statusCode || 500;
+    const statusCode = error.statusCode || (error.code === "LIMIT_FILE_SIZE" ? 400 : 500);
 
     res.status(statusCode).json({
         success: false,
-        message: error.message || 'Internal Server Error',
+        message: error.code === "LIMIT_FILE_SIZE"
+            ? "Uploaded file exceeds the upload size limit"
+            : error.message || 'Internal Server Error',
         errors: error.error || []
     });
 });

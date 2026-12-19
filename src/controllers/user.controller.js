@@ -6,6 +6,12 @@ import { uploadCloudinary } from "../utils/cloudinary.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
+const authCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+};
+
 const generateAccessAndRefreshTokens = async (userId) => {
     try {
         const user = await User.findById(userId);
@@ -30,8 +36,6 @@ const resgisterUser = asyncHandler(async (req , res , next) => {
     // })
 
     const {fullName , email , password , username} = req.body ?? {}
-    console.log("user Email :: " , email );
-    
     // if(!fullName || !email || !password || !username){
     //     return res.status(400).json({
     //         success : false , 
@@ -118,14 +122,9 @@ const loginUser = asyncHandler(async (req , res , next) => {
     const {AccessToken , RefreshToken} = await generateAccessAndRefreshTokens(user._id)
     const loggedInUser = await User.findById(user._id).select("-password -refreshToken")
     
-    const option = {
-        httpOnly : true, 
-        secure : true
-    }
-
    return res.status(200)
-    .cookie("accesstoken" , AccessToken)
-    .cookie("refreshtoken" , RefreshToken)
+    .cookie("accesstoken" , AccessToken, authCookieOptions)
+    .cookie("refreshtoken" , RefreshToken, authCookieOptions)
     .json(new ApiResponse(200 , {user : loggedInUser , AccessToken , RefreshToken} , "Successfully login"));
 
 })
@@ -141,15 +140,10 @@ const logout = asyncHandler(async (req , res ) => {
         }
     )
 
-    const option = {
-        httpOnly : true,
-        secure: true
-    }
-
     return res.status(200)
-    .clearCookie("accessToken" , option)
-    .clearCookie("refreshToken" , option)
-    .json(new ApiError(200 , {},'User logout'))
+    .clearCookie("accesstoken" , authCookieOptions)
+    .clearCookie("refreshtoken" , authCookieOptions)
+    .json(new ApiResponse(200 , {},'User logout'))
 })
 
 const refreshAccessToken = asyncHandler(async (req , res ) => {
@@ -159,7 +153,12 @@ const refreshAccessToken = asyncHandler(async (req , res ) => {
     throw new ApiError( 401 ,"unauthorized request")
    }
 
-    const decodedToken = jwt.verify(incomingRefreshToken , process.env.REFRESH_TOKEN_SECRET);
+    let decodedToken;
+    try {
+        decodedToken = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+    } catch {
+        throw new ApiError(401, "Invalid refresh token");
+    }
 
    const user = await User.findById(decodedToken?._id)
 
@@ -171,16 +170,11 @@ const refreshAccessToken = asyncHandler(async (req , res ) => {
     throw new ApiError(401 , "Refresh Token is Expired or Used")
    }
 
-   const option = {
-    httpOnly : true , 
-    secure : true
-   }
-
    const {AccessToken , RefreshToken}  =await generateAccessAndRefreshTokens(user._id);
 
     return res.status(200)
-    .cookie("accesstoken" , AccessToken , option)
-    .cookie("refreshtoken" , RefreshToken , option)
+    .cookie("accesstoken" , AccessToken , authCookieOptions)
+    .cookie("refreshtoken" , RefreshToken , authCookieOptions)
     .json(new ApiResponse(200 , { AccessToken, RefreshToken }, "Access token refreshed"))
 
 })
@@ -212,36 +206,39 @@ const changeCurrentPassword = asyncHandler(async(req , res) => {
     user.password = NewPassword ; 
     await user.save({validateBeforeSave : false});
 
-    return res.status(400)
-    .json(new ApiError(400 , {} , "Password Change Successfully" ))
+    return res.status(200)
+    .json(new ApiResponse(200 , {} , "Password changed successfully"))
     
 })
 
 const getCurrentUser = asyncHandler(async (req , res) => {
     return res.status(200)
-    .json(200 , req.user , "Current User fetch succesfully")
+    .json(new ApiResponse(200 , req.user , "Current User fetched successfully"))
 })
 
-const UpdateAccountDetails = asyncHandler(async (res , req ) => {
+const UpdateAccountDetails = asyncHandler(async (req , res) => {
+    const {fullName, email} = req.body ?? {};
+    const updates = {};
 
-    const {fullName , email} = req.body 
+    if (fullName?.trim()) updates.fullName = fullName.trim();
+    if (email?.trim()) updates.email = email.trim().toLowerCase();
 
-    if(!fullName || !email) {
-        throw new ApiError(200 , "Enter the Field to Update")
+    if (Object.keys(updates).length === 0) {
+        throw new ApiError(400, "At least one account field is required");
     }
-    const user = await User.findOneAndUpdate(req.user?._id ,
-        {
-            $set : {
-                fullName ,
-                email
-            }
-        },
-        {new : true}
-    ).select("-password")
+
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {$set: updates},
+        {new: true, runValidators: true}
+    ).select("-password -refreshToken");
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
 
     return res.status(200)
-    .json(new ApiError(200 , user , "Account Detail Add Successfully"))
-
+        .json(new ApiResponse(200, user, "Account details updated successfully"));
 })
 
 
@@ -254,7 +251,7 @@ const updateUserAvatar = asyncHandler(async(req, res) => {
 
     //TODO: delete old image - assignment
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
+    const avatar = await uploadCloudinary(avatarLocalPath)
 
     if (!avatar.url) {
         throw new ApiError(400, "Error while uploading on avatar")
@@ -288,7 +285,7 @@ const updateUserCoverImage = asyncHandler(async(req, res) => {
     //TODO: delete old image - assignment
 
 
-    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
+    const coverImage = await uploadCloudinary(coverImageLocalPath)
 
     if (!coverImage.url) {
         throw new ApiError(400, "Error while uploading on avatar")
@@ -316,16 +313,16 @@ const deleteUserAccount = asyncHandler(async (req , res) => {
     const user = await User.findByIdAndDelete(req.user?._id).select("-password")
 
     if(!user){
-        throw new APiError(404 , "User Not Found")
+        throw new ApiError(404 , "User Not Found")
     }
     return res.status(200)
     .json(new ApiResponse(200 , user , "User Account Deleted Successfully"))
 })
 
-const getUserChannelProfile = asyncHandler(async ( res , req) => {
-    const {username} = req.params;
+const getUserChannelProfile = asyncHandler(async (req , res) => {
+    const username = req.params?.username?.trim().toLowerCase();
 
-    if(!username?.trim()){
+    if(!username){
         throw new ApiError(400 , "User is Missing")
     }
 
@@ -351,17 +348,17 @@ const getUserChannelProfile = asyncHandler(async ( res , req) => {
                 from:"subscriptions",
                 localField:"_id",
                 foreignField:"subscriber",
-                as : "subscribedTo "
+                as : "subscribedTo"
             }
         },
         // Size of subscriber and SubscribedTo
         {
             $addFields:{
                 subscribersCount : {
-                    $size : "$subscribers"
+                    $size : {$ifNull: ["$subscribers", []]}
                 },
                  ChannelsSubscribedToCount : {
-                    $size : "$subscribedTo"
+                    $size : {$ifNull: ["$subscribedTo", []]}
                 },
                 isSubscribed:{
                     $cond : {

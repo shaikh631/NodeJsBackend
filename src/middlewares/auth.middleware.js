@@ -25,3 +25,23 @@ export const VerifyJWT = asyncHandler(async (req , res , next) => {
     }
 
 }) 
+
+export const OptionalJWT = asyncHandler(async (req, res, next) => {
+    const token = req.cookies?.accesstoken || req.header("Authorization")?.replace("Bearer ", "");
+    if (!token) {
+        return next();
+    }
+
+    try {
+        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+        const user = await User.findById(decodedToken?._id).select("-password -refreshToken");
+        if (!user) {
+            throw new ApiError(401, "Invalid access token");
+        }
+        req.user = user;
+    } catch {
+        throw new ApiError(401, "Invalid access token");
+    }
+
+    next();
+});
