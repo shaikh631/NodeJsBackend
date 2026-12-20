@@ -13,7 +13,7 @@ const createPost = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Title, slug, and content are required");
     }
     if (!image && !video) {
-        throw new ApiError(400, "Add a featured image or video");
+        throw new ApiError(400, "Attach at least a photo or a video");
     }
     if (image && !image.mimetype.startsWith("image/")) {
         throw new ApiError(400, "Featured image must be an image");
@@ -140,10 +140,10 @@ const updatePost = asyncHandler(async (req, res) => {
     if (video && !video.mimetype.startsWith("video/")) {
         throw new ApiError(400, "Video attachment must be a video file");
     }
-    const hasImage = Boolean(image || post.featuredImage);
+    const hasImage = Boolean(image || (post.featuredImage && req.body.removeImage !== "true"));
     const hasVideo = Boolean(video || (post.videoUrl && req.body.removeVideo !== "true"));
     if (!hasImage && !hasVideo) {
-        throw new ApiError(400, "A post must include a featured image or video");
+        throw new ApiError(400, "A post must retain at least a photo or a video");
     }
     if (slug.trim().toLowerCase() !== post.slug) {
         const duplicate = await Post.findOne({ slug: slug.trim().toLowerCase() });
@@ -158,6 +158,8 @@ const updatePost = asyncHandler(async (req, res) => {
             throw new ApiError(500, "Featured image upload failed");
         }
         post.featuredImage = uploadedImage.secure_url;
+    } else if (req.body.removeImage === "true") {
+        post.featuredImage = undefined;
     }
     if (video) {
         const uploadedVideo = await uploadCloudinary(video.path, "video");

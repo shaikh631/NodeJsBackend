@@ -26,7 +26,9 @@ Start the development server:
 npm run dev
 ```
 
-The server connects to MongoDB before listening on `PORT` (default `8000`). For the React app, set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in `../React/.env`; make sure that origin is allowed by `CORS_ORIGIN`.
+The server connects to MongoDB before listening on `PORT` (default `8000`). Locally, use `PORT=8000` and allow your Vite origin (normally `http://localhost:5173`) in `CORS_ORIGIN`. Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in `../Frontend-React/.env.local`.
+
+For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` (no trailing slash) and `NODE_ENV=production`, then redeploy the service. Production auth cookies require HTTPS and use `SameSite=None` so browsers can send them between Vercel and Render. The Vercel project must set `VITE_API_BASE_URL=https://vynzo.onrender.com/api/v1` and be redeployed after changing it.
 
 ## API conventions
 
@@ -50,7 +52,7 @@ Base path: `/api/v1/users`
 | Method | Path | Auth | Details |
 | --- | --- | --- | --- |
 | `POST` | `/register` | No | Multipart fields: `fullName`, `username`, `email`, `password`, required `avatar`; optional `coverImage`. |
-| `POST` | `/login` | No | JSON body with `email` or `username`, and `password`. Sets auth cookies. |
+| `POST` | `/login` | No | JSON body with `email` or `username`, and `password`. Sets auth cookies. |po
 | `POST` | `/logout` | Yes | Clears the auth cookies and refresh token. |
 | `POST` | `/refresh-token` | Refresh token | Refreshes the access token using the refresh cookie or a `refreshToken` body field. |
 | `POST` | `/change-password` | Yes | JSON fields: `OldPassword`, `NewPassword`, `ConfirmPassword`. |
@@ -71,11 +73,11 @@ Base path: `/api/v1/posts`
 | `GET` | `/mine` | Yes | Lists the authenticated user's posts, including drafts. |
 | `GET` | `/manage/:slug` | Yes | Fetches the authenticated user's post for editing. |
 | `GET` | `/:slug` | Optional | Fetches an active post; its owner may also fetch their own draft. |
-| `POST` | `/` | Yes | Creates a post with multipart fields `title`, `slug`, `content`, and optional `status` (`active` or `inactive`). Include at least one of `featuredImage` or `video`. |
-| `PATCH` | `/:slug` | Yes | Updates a post owned by the caller. Accepts the same text fields and optional `featuredImage` / `video` files. Set `removeVideo=true` to remove its current video. |
+| `POST` | `/` | Yes | Creates a post with multipart fields `title`, `slug`, `content`, and optional `status` (`active` or `inactive`). Upload `featuredImage`, `video`, or both. |
+| `PATCH` | `/:slug` | Yes | Updates a post owned by the caller. Send `featuredImage`, `video`, or both to replace media; existing media is retained when no replacement is sent. Set `removeImage=true` or `removeVideo=true` to remove existing media. At least one media item must remain. |
 | `DELETE` | `/:slug` | Yes | Deletes a post owned by the caller. |
 
-Post images are limited to 5 MB. Optional post videos are limited to 100 MB. Uploaded media is stored in Cloudinary; post documents store their URLs in MongoDB. A post must retain an image or video.
+Each post must have at least one media item and may have a photo, a video, or both. Post images are limited to 5 MB and videos to 100 MB. Uploaded media is stored in Cloudinary; post documents store their URLs in MongoDB.
 
 ## Video, playlist, and watch-history endpoints
 

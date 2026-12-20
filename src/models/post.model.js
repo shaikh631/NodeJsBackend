@@ -39,4 +39,10 @@ const postSchema = new Schema(
     { timestamps: true }
 );
 
+postSchema.pre("validate", function () {
+    if (!this.featuredImage && !this.videoUrl) {
+        this.invalidate("featuredImage", "A post must have at least an image or a video");
+    }
+});
+
 export const Post = mongoose.model("Post", postSchema);

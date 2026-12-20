@@ -16,6 +16,23 @@ app.use(express.urlencoded({ extended: true, limit: "16kb" }))
 app.use(express.static('public'))
 app.use(cookieParser())
 
+// Health Check Routes
+
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Vynzo Backend is running successfully!"
+    });
+});
+
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Server is healthy",
+        timestamp: new Date()
+    });
+});
+
 
 // routes
 import userRoutes from './routes/user.routes.js'
