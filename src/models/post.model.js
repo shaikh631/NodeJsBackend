@@ -18,6 +18,11 @@ const postSchema = new Schema(
             type: String,
             required: true,
         },
+        views: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
         featuredImage: {
             type: String,
         },
@@ -38,6 +43,9 @@ const postSchema = new Schema(
     },
     { timestamps: true }
 );
+
+postSchema.index({ status: 1, createdAt: -1 });
+postSchema.index({ owner: 1, status: 1, createdAt: -1 });
 
 postSchema.pre("validate", function () {
     if (!this.featuredImage && !this.videoUrl) {

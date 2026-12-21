@@ -111,7 +111,7 @@ const likeVideoOrComment = asyncHandler(async(req , res) => {
     const like = await Like.create({
         video: videoId,
         comment: commentId,
-        likedBy: req.user?._id
+        likedby: req.user?._id
     })
 
     return res.status(201)

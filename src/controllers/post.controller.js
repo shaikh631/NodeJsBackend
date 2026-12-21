@@ -3,6 +3,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadCloudinary } from "../utils/cloudinary.js";
+import { addPostEngagement } from "../utils/post-engagement.js";
+import { getPagination, getPaginationMetadata } from "../utils/pagination.js";
 
 const createPost = asyncHandler(async (req, res) => {
     const { title, slug, content, status = "active" } = req.body ?? {};
@@ -65,20 +67,44 @@ const createPost = asyncHandler(async (req, res) => {
     return res.status(201).json(new ApiResponse(201, post, "Post created successfully"));
 });
 
-const getPosts = asyncHandler(async (_req, res) => {
-    const posts = await Post.find({ status: "active" })
-        .populate("owner", "fullName username avatar")
-        .sort({ createdAt: -1 });
+const getPosts = asyncHandler(async (req, res) => {
+    const filter = { status: "active" };
+    const { page, limit, skip } = getPagination(req.query);
+    const [posts, total] = await Promise.all([
+        Post.find(filter)
+            .populate("owner", "fullName username avatar")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        Post.countDocuments(filter),
+    ]);
+    const items = await addPostEngagement(posts, req.user?._id);
 
-    return res.status(200).json(new ApiResponse(200, posts, "Posts fetched successfully"));
+    return res.status(200).json(new ApiResponse(200, {
+        items,
+        pagination: getPaginationMetadata(page, limit, total),
+    }, "Posts fetched successfully"));
 });
 
 const getMyPosts = asyncHandler(async (req, res) => {
-    const posts = await Post.find({ owner: req.user._id })
-        .populate("owner", "fullName username avatar")
-        .sort({ createdAt: -1 });
+    const filter = { owner: req.user._id };
+    const { page, limit, skip } = getPagination(req.query);
+    const [posts, total] = await Promise.all([
+        Post.find(filter)
+            .populate("owner", "fullName username avatar")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        Post.countDocuments(filter),
+    ]);
+    const items = await addPostEngagement(posts, req.user._id);
 
-    return res.status(200).json(new ApiResponse(200, posts, "Your posts fetched successfully"));
+    return res.status(200).json(new ApiResponse(200, {
+        items,
+        pagination: getPaginationMetadata(page, limit, total),
+    }, "Your posts fetched successfully"));
 });
 
 const getPost = asyncHandler(async (req, res) => {
@@ -89,14 +115,19 @@ const getPost = asyncHandler(async (req, res) => {
         filter.status = "active";
     }
 
-    const post = await Post.findOne(filter)
+    const post = await Post.findOneAndUpdate(
+        filter,
+        { $inc: { views: 1 } },
+        { new: true, timestamps: false }
+    )
         .populate("owner", "fullName username avatar");
 
     if (!post) {
         throw new ApiError(404, "Post not found");
     }
 
-    return res.status(200).json(new ApiResponse(200, post, "Post fetched successfully"));
+    const [postWithEngagement] = await addPostEngagement([post.toObject()], req.user?._id);
+    return res.status(200).json(new ApiResponse(200, postWithEngagement, "Post fetched successfully"));
 });
 
 const getPostForEdit = asyncHandler(async (req, res) => {

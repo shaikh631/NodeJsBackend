@@ -28,6 +28,15 @@ const userSchema = new Schema({
         trim : true,
         index : true
     },
+    bio: {
+        type: String,
+        default: "",
+        trim: true,
+    },
+    isDemo: {
+        type: Boolean,
+        default: false,
+    },
     avatar:{
            type: String ,
          required : true,

@@ -9,6 +9,10 @@ const likeSchema = new Schema({
         type : Schema.Types.ObjectId , 
         ref: "Video"
     }, 
+    post:{
+        type : Schema.Types.ObjectId,
+        ref: "Post"
+    },
     likedby: {
         type : Schema.Types.ObjectId , 
         ref: "User"
@@ -18,5 +22,13 @@ const likeSchema = new Schema({
         ref: "Tweet"
     }
 } , {timestamps: true})
+
+likeSchema.index(
+    { post: 1, likedby: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { post: { $exists: true }, likedby: { $exists: true } },
+    }
+);
 
 export const  Like  = mongoose.model("Like" , likeSchema);
