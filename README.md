@@ -28,7 +28,7 @@ npm run dev
 
 The server connects to MongoDB before listening on `PORT` (default `8000`). Locally, use `PORT=8000` and allow your Vite origin (normally `http://localhost:5173`) in `CORS_ORIGIN`. Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in `../Frontend-React/.env.local`.
 
-For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` (no trailing slash) and `NODE_ENV=production`, then redeploy the service. Production auth cookies require HTTPS and use `SameSite=None` so browsers can send them between Vercel and Render. The Vercel project must set `VITE_API_BASE_URL=https://vynzo.onrender.com/api/v1` and be redeployed after changing it.
+For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` (no trailing slash) and `NODE_ENV=production`, then redeploy the service. Production auth cookies require HTTPS and use `SameSite=None` so browsers can send them between Vercel and Render. The Vercel project may set `VITE_API_BASE_URL` to the backend origin (`https://vynzo.onrender.com`) or the versioned API base (`https://vynzo.onrender.com/api/v1`); the frontend adds `/api/v1` when it is not already present. Redeploy Vercel after changing frontend code or its environment.
 
 ## API conventions
 
@@ -77,7 +77,7 @@ Base path: `/api/v1/posts`
 | `PATCH` | `/:slug` | Yes | Updates a post owned by the caller. Send `featuredImage`, `video`, or both to replace media; existing media is retained when no replacement is sent. Set `removeImage=true` or `removeVideo=true` to remove existing media. At least one media item must remain. |
 | `DELETE` | `/:slug` | Yes | Deletes a post owned by the caller. |
 
-Each post must have at least one media item and may have a photo, a video, or both. Post images are limited to 5 MB and videos to 100 MB. Uploaded media is stored in Cloudinary; post documents store their URLs in MongoDB.
+Each post must have at least one media item and may have a photo, a video, or both. The application does not impose file-size or dimension limits. Files larger than Cloudinary's 100 MB single-request threshold use chunked uploads. Cloudinary plan-specific asset-size and pixel limits still apply; Render request, temporary-disk, or timeout limits may also affect very large uploads.
 
 ## Video, playlist, and watch-history endpoints
 
@@ -112,4 +112,4 @@ The `Video` database model exists, but this route set does not currently provide
 
 - The package exposes a development script (`npm run dev`) but no automated test script.
 - Video upload is supported as a blog-post attachment; standalone video-record creation is not implemented.
-- Uploading media requires valid Cloudinary credentials and an account that permits the selected file size and format.
+- Uploading media requires valid Cloudinary credentials and an account that permits the selected file size, format, and dimensions. Check the Cloudinary environment's media limits and the Render service's request and disk capacity for the effective deployment limits.

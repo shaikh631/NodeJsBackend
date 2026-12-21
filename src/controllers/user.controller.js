@@ -63,9 +63,9 @@ const resgisterUser = asyncHandler(async (req , res , next) => {
         throw new ApiError(400 , 'Avatar file is required')
     }
 
-    const avatar = await uploadCloudinary(avatarLocalPath);
+    const avatar = await uploadCloudinary(avatarLocalPath, "image");
     const coverImage = coverImageLocalPath
-        ? await uploadCloudinary(coverImageLocalPath)
+        ? await uploadCloudinary(coverImageLocalPath, "image")
         : null;
 
     if(!avatar){
@@ -251,7 +251,7 @@ const updateUserAvatar = asyncHandler(async(req, res) => {
 
     //TODO: delete old image - assignment
 
-    const avatar = await uploadCloudinary(avatarLocalPath)
+    const avatar = await uploadCloudinary(avatarLocalPath, "image")
 
     if (!avatar.url) {
         throw new ApiError(400, "Error while uploading on avatar")
@@ -285,7 +285,7 @@ const updateUserCoverImage = asyncHandler(async(req, res) => {
     //TODO: delete old image - assignment
 
 
-    const coverImage = await uploadCloudinary(coverImageLocalPath)
+    const coverImage = await uploadCloudinary(coverImageLocalPath, "image")
 
     if (!coverImage.url) {
         throw new ApiError(400, "Error while uploading on avatar")

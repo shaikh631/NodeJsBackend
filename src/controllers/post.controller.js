@@ -18,9 +18,6 @@ const createPost = asyncHandler(async (req, res) => {
     if (image && !image.mimetype.startsWith("image/")) {
         throw new ApiError(400, "Featured image must be an image");
     }
-    if (image && image.size > 5 * 1024 * 1024) {
-        throw new ApiError(400, "Featured image must be 5 MB or smaller");
-    }
     if (video && !video.mimetype.startsWith("video/")) {
         throw new ApiError(400, "Video attachment must be a video file");
     }
@@ -133,9 +130,6 @@ const updatePost = asyncHandler(async (req, res) => {
     }
     if (image && !image.mimetype.startsWith("image/")) {
         throw new ApiError(400, "Featured image must be an image");
-    }
-    if (image && image.size > 5 * 1024 * 1024) {
-        throw new ApiError(400, "Featured image must be 5 MB or smaller");
     }
     if (video && !video.mimetype.startsWith("video/")) {
         throw new ApiError(400, "Video attachment must be a video file");

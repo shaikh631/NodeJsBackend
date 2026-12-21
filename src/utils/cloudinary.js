@@ -7,10 +7,24 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
+const CLOUDINARY_SINGLE_REQUEST_LIMIT_BYTES = 100_000_000;
+
 const uploadCloudinary = async (localFile, resourceType = 'auto') => {
     try{
         if(!localFile) return null ; 
-    const response = await cloudinary.uploader.upload(localFile , {resource_type : resourceType});
+        const { size } = await fs.promises.stat(localFile);
+        const uploadOptions = { resource_type: resourceType };
+        const response = size > CLOUDINARY_SINGLE_REQUEST_LIMIT_BYTES
+            ? await new Promise((resolve, reject) => {
+                cloudinary.uploader.upload_large(localFile, uploadOptions, (error, result) => {
+                    if (error) {
+                        reject(error);
+                        return;
+                    }
+                    resolve(result);
+                });
+            })
+            : await cloudinary.uploader.upload(localFile, uploadOptions);
         // console.log(`File is Upload on Cloudinary, ${response.url}`)
         fs.unlinkSync(localFile);
         return response ; 
