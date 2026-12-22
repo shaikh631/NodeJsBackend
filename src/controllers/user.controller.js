@@ -7,13 +7,10 @@ import { Post } from "../models/post.model.js";
 import { Subscription } from "../models/subscription.model.js";
 import { addPostEngagement } from "../utils/post-engagement.js";
 import { getPagination, getPaginationMetadata } from "../utils/pagination.js";
+import { getAuthCookieOptions } from "../utils/auth-cookie-options.js";
 import jwt from "jsonwebtoken";
 
-const authCookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-};
+const authCookieOptions = getAuthCookieOptions();
 
 const generateAccessAndRefreshTokens = async (userId) => {
     try {
