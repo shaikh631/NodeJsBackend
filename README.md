@@ -30,26 +30,50 @@ The server connects to MongoDB before listening on `PORT` (default `8000`). Loca
 
 For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` (no trailing slash) and `NODE_ENV=production`, then redeploy the service. Production auth cookies require HTTPS and use `SameSite=None` so browsers can send them between Vercel and Render. The Vercel project may set `VITE_API_BASE_URL` to the backend origin (`https://vynzo.onrender.com`) or the versioned API base (`https://vynzo.onrender.com/api/v1`); the frontend adds `/api/v1` when it is not already present. Redeploy Vercel after changing frontend code or its environment.
 
-## Local demo data
+## Social demo database seed
 
-The repeatable seed adds 18 clearly labeled `demo_` accounts, 3-5 active posts per account, follow relationships with the selected owner account, and persistent likes and comments. Demo passwords are supplied through a private local environment variable and are hashed by the existing user model; the script never prints them. Demo emails use the reserved `.invalid` domain. Existing accounts and posts are never updated or deleted; seeded records are only inserted when their stable identifiers are absent.
+The repeatable MongoDB seeder creates 200 clearly marked demo accounts, 1,200 active posts, follows, likes, and comments using the existing schemas. The larger demo network allows some posts to receive hundreds of distinct, genuine `Like` records. Posts are paginated and read through the existing APIs; the frontend does not contain demo post fixtures.
 
-Set these values in the private backend `.env` for local testing:
-
-```env
-SEED_OWNER_USERNAME=your_existing_username
-DEMO_USER_PASSWORD=choose_a_local_only_password_at_least_12_chars
-CONFIRM_DEMO_SEED=yes
-```
-
-Preview the planned data without connecting to MongoDB, then run the seed against your local database:
+Set `MONGODB_URI`, `SEED_OWNER_USERNAME`, and `DEMO_USER_PASSWORD` in the private `.env`. The owner account must already exist and must not be a demo account. Demo accounts share `DEMO_USER_PASSWORD` (minimum 12 characters). Validate the target and generated records first; dry-run performs database reads and schema validation but writes nothing:
 
 ```bash
-npm run seed:demo -- --dry-run
-npm run seed:demo
+npm run seed:social -- --dry-run
 ```
 
-All demo accounts use the `DEMO_USER_PASSWORD` value. For example, `demo_maya_chen` is the username for Maya's profile; use only the password you set in your private local environment. Re-running the seed does not reset existing demo passwords. Never commit the password or publish it for production accounts. The seed refuses to run when `NODE_ENV=production` unless `ALLOW_DEMO_SEED_IN_PRODUCTION=true` is explicitly set; production seeding is not recommended. The selected owner account must already exist. Image, avatar, cover, and video URLs are seeded from verified Random User, Unsplash, and Cloudinary demo assets.
+For a local database, confirm the write explicitly:
+
+```bash
+CONFIRM_SOCIAL_DEMO_SEED=yes npm run seed:social
+```
+
+The seeder never deletes records or updates existing accounts/posts. Stable IDs and natural-key upserts make reruns safe; conflicts with non-demo accounts or posts stop the run. MongoDB relationships are stored through `Subscription`, `Like`, and `Comment` records, so counts and social actions use the normal API behavior. The seed creates 200 users and 1,200 posts (about 4–8 posts per account) to support genuine high-like posts.
+
+After a successful non-production run, the script writes local usernames, emails, and the shared password to `DEMO_CREDENTIALS.md` with restrictive file permissions. That file is Git-ignored; do not publish it. Production seeding is blocked by default. Only run it after review with both `CONFIRM_SOCIAL_DEMO_SEED=yes` and `ALLOW_SOCIAL_DEMO_SEED_IN_PRODUCTION=true`; the local plaintext credentials file is not written for production.
+
+Run the generator tests without connecting to MongoDB:
+
+```bash
+npm test
+```
+
+## Demo CSV files for MongoDB import
+
+The generator reads the configured owner ID from MongoDB but does not insert or update database records. It writes five CSV files (`users.csv`, `posts.csv`, `follows.csv`, `likes.csv`, and `comments.csv`) under `demo-import/`; password fields contain bcrypt hashes, not plaintext. Generate them with the same private `MONGODB_URI`, `SEED_OWNER_USERNAME`, and `DEMO_USER_PASSWORD` values used for local testing:
+
+```bash
+npm run generate:demo-csv
+```
+
+`SEED_OWNER_USERNAME` must be an existing account in the configured database. All demo accounts use the `DEMO_USER_PASSWORD` value (at least 12 characters); for example, `demo_maya_chen` is a demo username. Keep the password private and do not use it for production accounts.
+
+Use the included Mongoose importer rather than `mongoimport`: CSV stores ObjectId references as strings, and the importer casts them to BSON ObjectIds and checks the owner and cross-file references. Run its dry run first; it verifies the CSVs and existing database records without writing documents. Set `CONFIRM_DEMO_CSV_IMPORT=yes` only for the actual import:
+
+```bash
+npm run import:demo-csv -- --dry-run
+CONFIRM_DEMO_CSV_IMPORT=yes npm run import:demo-csv
+```
+
+The importer adds records without deleting data or overwriting existing documents. Stable demo IDs make repeated runs idempotent; conflicting existing user or post records stop the import. It verifies all files and relationships before writing and requires the referenced non-demo owner to exist. Generate and import against the same database. Imports are blocked when `NODE_ENV=production` unless `ALLOW_DEMO_CSV_IMPORT_IN_PRODUCTION=true` is also deliberately set. Do not publish the CSVs or credentials as production demo accounts.
 
 ## API conventions
 

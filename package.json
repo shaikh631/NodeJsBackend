@@ -11,10 +11,14 @@
   "author": "Ayan Shaikh",
   "type": "module",
   "main": "index.js",
- "scripts": {
-  "dev": "nodemon -r dotenv/config --experimental-json-modules src/index.js",
-  "start": "node -r dotenv/config src/index.js"
-},
+  "scripts": {
+    "dev": "nodemon -r dotenv/config --experimental-json-modules src/index.js",
+    "start": "node -r dotenv/config src/index.js",
+    "generate:demo-csv": "node -r dotenv/config scripts/generate-demo-csv.js",
+    "import:demo-csv": "node -r dotenv/config scripts/import-demo-csv.js",
+    "seed:social": "node -r dotenv/config scripts/seed-social-demo-data.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.12.0",
