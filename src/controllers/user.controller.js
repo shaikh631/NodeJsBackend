@@ -313,13 +313,15 @@ const updateUserCoverImage = asyncHandler(async(req, res) => {
 })
 
 const deleteUserAccount = asyncHandler(async (req , res) => {
-    const user = await User.findByIdAndDelete(req.user?._id).select("-password")
+    const user = await User.findByIdAndDelete(req.user?._id).select("-password -refreshToken")
 
     if(!user){
         throw new ApiError(404 , "User Not Found")
     }
     return res.status(200)
-    .json(new ApiResponse(200 , user , "User Account Deleted Successfully"))
+    .clearCookie("accesstoken", authCookieOptions)
+    .clearCookie("refreshtoken", authCookieOptions)
+    .json(new ApiResponse(200 , {}, "User Account Deleted Successfully"))
 })
 
 async function findUserByUsername(username) {

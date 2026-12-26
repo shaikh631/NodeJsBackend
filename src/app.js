@@ -49,7 +49,9 @@ app.use((error, req, res, next) => {
     res.status(statusCode).json({
         success: false,
         message: error.code === "LIMIT_FILE_SIZE"
-            ? "Uploaded file exceeds the upload size limit"
+            ? error.field === "video"
+                ? "Video file must be 100 MB or smaller (104,857,600 bytes)"
+                : "Uploaded file exceeds the upload size limit"
             : error.message || 'Internal Server Error',
         errors: error.error || []
     });

@@ -6,9 +6,16 @@ const videoSchema = new Schema({
         type : String ,
         required : true
     },
+    videoPublicId: {
+        type: String,
+        select: false,
+    },
      thumbnail :{
-        type : String ,
-        required : true
+        type : String
+    },
+    thumbnailPublicId: {
+        type: String,
+        select: false,
     },
     title :{
         type : String ,
@@ -36,6 +43,6 @@ const videoSchema = new Schema({
     }
 } , {timestamps : true});
 
-videoSchema.plugin(aggregatePaginate);
+videoSchema.plugin(mongooseAggregatePaginate);
 
 export const Video = mongoose.model("Video" , videoSchema);

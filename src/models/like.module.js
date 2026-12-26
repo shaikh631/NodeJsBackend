@@ -30,5 +30,19 @@ likeSchema.index(
         partialFilterExpression: { post: { $exists: true }, likedby: { $exists: true } },
     }
 );
+likeSchema.index(
+    { video: 1, likedby: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { video: { $exists: true }, likedby: { $exists: true } },
+    }
+);
+likeSchema.index(
+    { comment: 1, likedby: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { comment: { $exists: true }, likedby: { $exists: true } },
+    }
+);
 
 export const  Like  = mongoose.model("Like" , likeSchema);

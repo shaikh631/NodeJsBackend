@@ -144,17 +144,29 @@ Base path: `/api/v1/videos`. All these routes require authentication.
 
 | Method | Path | Details |
 | --- | --- | --- |
+| `GET` | `/` | Lists published videos with pagination. |
+| `GET` | `/explore?q=...` | Searches video titles and descriptions; supports `page` and `limit`. |
+| `GET` | `/liked-videos` | Lists videos liked by the authenticated user. |
+| `GET` | `/mine` | Lists videos uploaded by the authenticated user. |
+| `POST` | `/upload` | Creates a standalone video from multipart fields `video`, `title`, and `description`; optional `thumbnail`. Video files are limited to 100 MiB (104,857,600 bytes) and thumbnails to 10 MB. |
+| `GET` | `/:videoId` | Fetches video details and engagement state. |
+| `PATCH` | `/:videoId` | Updates the title and/or description of a video owned by the caller. |
+| `DELETE` | `/:videoId` | Permanently deletes an owned video, its comments and likes, and playlist/watch-history references. The response flags incomplete Cloudinary cleanup. |
 | `GET` | `/watch-history` | Fetches the user's watch history. |
+| `PUT` | `/watch-history/:videoId` | Records a video in watch history and increments its view count. |
 | `DELETE` | `/watch-history` | Clears the user's watch history. |
+| `GET` | `/:videoId/comments` | Lists paginated video comments and like state. |
 | `POST` | `/:videoId/comments` | Adds a comment; JSON body: `{ "content": "..." }`. |
-| `POST` | `/videos/:videoId/like` | Adds a like to a video. |
-| `POST` | `/comments/:commentId/like` | Adds a like to a comment. |
+| `DELETE` | `/comments/:commentId` | Deletes a video comment owned by the caller. |
+| `GET`, `PUT`, `DELETE` | `/videos/:videoId/like` | Reads, adds, or removes the caller's video like. The extra `videos` segment is part of the current route. |
+| `GET`, `PUT`, `DELETE` | `/comments/:commentId/like` | Reads, adds, or removes the caller's comment like. |
 | `GET` | `/playlists` | Lists the user's playlists. |
+| `POST` | `/playlists` | Creates a playlist from `playlistName` and `description`. |
 | `GET` | `/playlists/:playlistId/videos` | Lists videos in a playlist. |
 | `POST` | `/playlists/:playlistId/videos/:videoId` | Adds a video to a playlist owned by the caller. |
 | `DELETE` | `/playlists/:playlistId/videos/:videoId` | Removes a video from a playlist owned by the caller. |
 
-The `Video` database model exists, but this route set does not currently provide a video-record upload/create endpoint. Video attachments to blog posts use the `/posts` endpoints above.
+Standalone video records use the `Video` model and are separate from video attachments on blog posts. Blog-post media continues to use the `/posts` endpoints above.
 
 ## Project layout
 
@@ -165,10 +177,9 @@ The `Video` database model exists, but this route set does not currently provide
 - `src/controllers/` — request handling and persistence logic.
 - `src/routes/` — API route definitions.
 - `src/middlewares/` — JWT authentication and Multer upload configuration.
-- `src/utils/` — API responses/errors, async handler, Cloudinary uploads, pagination, and post engagement aggregation.
+- `src/utils/` — API responses/errors, async handler, Cloudinary upload/deletion helpers, pagination, and post engagement aggregation.
 
 ## Current limitations
 
-- The package exposes a development script (`npm run dev`) but no automated test script.
-- Video upload is supported as a blog-post attachment; standalone video-record creation is not implemented.
-- Uploading media requires valid Cloudinary credentials and an account that permits the selected file size, format, and dimensions. Check the Cloudinary environment's media limits and the Render service's request and disk capacity for the effective deployment limits.
+- Standalone video editing currently changes its title and description; replacing the original video or thumbnail is not supported.
+- Uploading media requires valid Cloudinary credentials and an account that permits the selected file size, format, and dimensions. Check the Cloudinary environment's media limits and the hosting service's request and disk capacity for the effective deployment limits.

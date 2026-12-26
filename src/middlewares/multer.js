@@ -17,5 +17,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage })
 const uploadPostMedia = multer({ storage })
+const uploadVideo = multer({
+  storage,
+  limits: {
+    files: 2,
+    fileSize: 100 * 1024 * 1024,
+  },
+})
 
-export { upload, uploadPostMedia }
+export { upload, uploadPostMedia, uploadVideo }
