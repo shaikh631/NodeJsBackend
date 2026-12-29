@@ -5,5 +5,6 @@ export function getAuthCookieOptions(nodeEnv = process.env.NODE_ENV) {
         httpOnly: true,
         secure: !isLocalDevelopment,
         sameSite: isLocalDevelopment ? "lax" : "none",
+        path: "/",
     };
 }

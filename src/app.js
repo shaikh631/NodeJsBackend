@@ -6,7 +6,7 @@ const app = express();
 
 app.use(cors({
     origin: process.env.CORS_ORIGIN
-        ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+        ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/+$/, ""))
         : "http://localhost:5173",
     credentials : true
 }))

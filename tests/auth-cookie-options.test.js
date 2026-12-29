@@ -7,15 +7,18 @@ test("auth cookies use secure cross-site flags except in explicit local developm
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: "/",
     });
     assert.deepEqual(getAuthCookieOptions(" DEVELOPMENT "), {
         httpOnly: true,
         secure: false,
         sameSite: "lax",
+        path: "/",
     });
     assert.deepEqual(getAuthCookieOptions(undefined), {
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: "/",
     });
 });

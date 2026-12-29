@@ -170,7 +170,17 @@ const refreshAccessToken = asyncHandler(async (req , res ) => {
     throw new ApiError(401 , "Refresh Token is Expired or Used")
    }
 
-   const {AccessToken , RefreshToken}  =await generateAccessAndRefreshTokens(user._id);
+   const AccessToken = user.generateAccessToken();
+   const RefreshToken = user.generateRefreshToken();
+   const rotatedUser = await User.findOneAndUpdate(
+        { _id: user._id, refreshToken: incomingRefreshToken },
+        { $set: { refreshToken: RefreshToken } },
+        { new: true }
+   );
+
+   if (!rotatedUser) {
+    throw new ApiError(401, "Refresh Token is Expired or Used");
+   }
 
     return res.status(200)
     .cookie("accesstoken" , AccessToken , authCookieOptions)

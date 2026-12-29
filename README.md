@@ -28,7 +28,7 @@ npm run dev
 
 The server connects to MongoDB before listening on `PORT` (default `8000`). Locally, use `PORT=8000` and allow your Vite origin (normally `http://localhost:5173`) in `CORS_ORIGIN`. Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in `../Frontend-React/.env.local`.
 
-For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` (no trailing slash) and `NODE_ENV=production`, then redeploy the service. Production auth cookies require HTTPS and use `SameSite=None` so browsers can send them between Vercel and Render. The Vercel project may set `VITE_API_BASE_URL` to the backend origin (`https://vynzo.onrender.com`) or the versioned API base (`https://vynzo.onrender.com/api/v1`); the frontend adds `/api/v1` when it is not already present. Redeploy Vercel after changing frontend code or its environment.
+For the deployed frontend at `https://mega-blog-ten-gamma.vercel.app`, set the Render service's `CORS_ORIGIN` environment variable to `https://mega-blog-ten-gamma.vercel.app` and `NODE_ENV=production`, then redeploy the service. The Vercel project must set `VITE_API_BASE_URL=/api/v1`; [the frontend Vercel rewrite](../Frontend-React/vercel.json) proxies those requests to `https://vynzo.onrender.com`, keeping auth cookies first-party in the browser instead of relying on cross-site cookies that browsers may block. Production auth cookies require HTTPS and use `SameSite=None; Secure`. Redeploy Vercel after changing frontend code or its environment.
 
 ## Social demo database seed
 
